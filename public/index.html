@@ -113,7 +113,8 @@ textarea[readonly]{background:var(--chip)}
  <summary>＋ Добавить цитату</summary>
  <form id="f">
   <textarea id="t" rows="4" maxlength="1000" placeholder="Текст цитаты (до 1000 знаков)" required></textarea>
-  <input id="au" placeholder="Автор" required>
+  <input id="au" list="aul" autocomplete="off" placeholder="Автор (начните писать или выберите из списка)" required>
+  <datalist id="aul"></datalist>
   <input id="so" placeholder="Источник (книга, глава)" required>
   <input id="tg" placeholder="Тема (одно слово, можно пусто)">
   <input id="who" placeholder="Ваше имя" required>
@@ -190,6 +191,7 @@ function filters(){
  const au=[...new Set(Q.map(x=>x.au))].sort(),tg=[...new Set(Q.map(x=>x.tg).filter(Boolean))].sort(),cur=$("a").value;
  $("a").innerHTML='<option value="">Все авторы</option>'+au.map(a=>`<option>${esc(a)}</option>`).join("");
  $("a").value=au.includes(cur)?cur:"";
+ $("aul").innerHTML=au.map(a=>`<option value="${esc(a)}">`).join("");
  const N=8,top=tg.slice(0,N);if(tag&&tg.includes(tag)&&!top.includes(tag))top.push(tag);
  const list=allT?tg:top,chip=x=>`<button class="chip${tag===x?' on':''}" data-t="${esc(x)}">${esc(x)}</button>`;
  $("chips").innerHTML=['<button class="chip'+(tag?'':' on')+'" data-t="">Все темы</button>'].concat(list.map(chip)).join("")+(tg.length>top.length&&!allT?`<button class="chip" id="moreT">Ещё темы (${tg.length-top.length})</button>`:(allT&&tg.length>N?'<button class="chip" id="lessT">Свернуть</button>':""));
@@ -243,7 +245,7 @@ function fromRows(rows){const ok=[],bad=[],long=[];
   if(t&&au&&so){ok.push({t,au,so,tg,who});if(t.length>1000)long.push(ok.length)}
   else bad.push({n:i+1,head:(t||au||so).slice(0,45),miss:[!t&&"цитата",!au&&"автор",!so&&"источник"].filter(Boolean).join(", ")})});
  return{ok,bad,long}}
-async function fromApi(){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+async function fromApi(ms){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms||8000);
  try{const r=await fetch(API_URL+"?action=data&_="+Date.now(),{signal:c.signal,cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j||!Array.isArray(j.quotes))throw 0;REV=j.reviews||[];return fromRows([["Цитата","Автор","Источник","Тема","Кто добавил"]].concat(j.quotes))}finally{clearTimeout(tm)}}
 async function load(){
  try{const p=await fromApi();if(p.ok.length)return{p,src:"Google Таблицы (сразу)"}}catch(e){}
@@ -261,16 +263,18 @@ load().then(({p,src})=>{
  daily();filters();render();showReviews();
 }).catch(()=>{$("list").innerHTML='<div class="empty">Не удалось загрузить цитаты. Проверьте ссылку на таблицу или файл tsitaty.txt рядом с index.html.</div>'});
 const FORM_URL=API_URL;
+const nk=x=>x.replace(/\s+/g," ").trim().toLowerCase();
+function canonAu(v){v=v.replace(/\s+/g," ").trim();const f=Q.find(x=>nk(x.au)===nk(v));return f?f.au:v}
 function send(d){return fetch(FORM_URL,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
 document.getElementById("f").onsubmit=async e=>{
  e.preventDefault();const m=$("msg"),b=e.target.querySelector("button");
  b.disabled=true;m.textContent="Отправляю…";
- try{await send({type:"quote",q:$("t").value.trim().slice(0,1000),a:$("au").value.trim(),s:$("so").value.trim(),t:$("tg").value.trim().toLowerCase(),n:$("who").value.trim().slice(0,40),key:$("key").value});
+ try{await send({type:"quote",q:$("t").value.trim().slice(0,1000),a:canonAu($("au").value),s:$("so").value.trim(),t:$("tg").value.trim().toLowerCase(),n:$("who").value.trim().slice(0,40),key:$("key").value});
   const sent=unq($("t").value.trim()),n=$("who").value;m.textContent="Проверяю, что цитата добавилась…";
-  let st="";for(let k=0;k<6&&st!=="yes";k++){await new Promise(r=>setTimeout(r,1500));try{const pp=await fromApi();st=pp.ok.some(x=>x.t===sent)?"yes":"no";if(st==="yes"){Q=pp.ok.reverse();filters();render();showReviews()}}catch(er){st="err";break}}
-  if(st==="yes"){m.textContent="Готово! Ваша цитата уже на сайте.";e.target.reset();$("who").value=n}
+  let st="";for(let k=0;k<8&&st!=="yes"&&st!=="no";k++){await new Promise(r=>setTimeout(r,k?2500:1500));try{const pp=await fromApi(15000);if(pp.ok.some(x=>x.t===sent)){st="yes";Q=pp.ok.reverse();$("s").value="";$("a").value="";tag="";shown=6;filters();render();showReviews()}else if(k>=4)st="no"}catch(er){st="err"}}
+  if(st==="yes"){m.textContent="Готово! Ваша цитата уже на сайте.";e.target.reset();$("who").value=n;setTimeout(()=>{$("add").open=false;m.textContent="";$("list").scrollIntoView({behavior:"smooth",block:"start"})},1800)}
   else if(st==="no")m.textContent="Цитата не добавилась. Проверьте пароль десятки и попробуйте ещё раз.";
-  else{m.textContent="Отправлено. Если цитаты не видно, обновите страницу.";e.target.reset();$("who").value=n}}
+  else{m.textContent="Отправлено. Если цитаты не видно, обновите страницу.";e.target.reset();$("who").value=n;setTimeout(()=>{$("add").open=false},3000)}}
  catch(err){m.textContent="Не получилось отправить. Попробуйте ещё раз."}
  b.disabled=false};
 document.getElementById("rf").onsubmit=async e=>{
