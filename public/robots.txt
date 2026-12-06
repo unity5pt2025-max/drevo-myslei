@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://drevo-myslei-site.unity5pt2025.workers.dev/sitemap.xml
