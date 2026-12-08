@@ -118,7 +118,7 @@ textarea[readonly]{background:var(--chip)}
   <input id="so" placeholder="Источник (книга, глава)" required>
   <input id="tg" placeholder="Тема (одно слово, можно пусто)">
   <input id="who" placeholder="Ваше имя" required>
-  <input id="key" type="password" placeholder="Пароль десятки" required>
+  <input id="key" type="text" placeholder="Пароль десятки" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <button type="submit">Добавить на сайт</button>
   <p class="note" id="msg"></p>
  </form>
@@ -269,7 +269,7 @@ function send(d){return fetch(FORM_URL,{method:"POST",mode:"no-cors",body:new UR
 document.getElementById("f").onsubmit=async e=>{
  e.preventDefault();const m=$("msg"),b=e.target.querySelector("button");
  b.disabled=true;m.textContent="Отправляю…";
- try{await send({type:"quote",q:$("t").value.trim().slice(0,1000),a:canonAu($("au").value),s:$("so").value.trim(),t:$("tg").value.trim().toLowerCase(),n:$("who").value.trim().slice(0,40),key:$("key").value});
+ try{await send({type:"quote",q:$("t").value.trim().slice(0,1000),a:canonAu($("au").value),s:$("so").value.trim(),t:$("tg").value.trim().toLowerCase(),n:$("who").value.trim().slice(0,40),key:$("key").value.trim().toLowerCase().replace(/ё/g,"е")});
   const sent=unq($("t").value.trim()),n=$("who").value;m.textContent="Проверяю, что цитата добавилась…";
   let st="";for(let k=0;k<8&&st!=="yes"&&st!=="no";k++){await new Promise(r=>setTimeout(r,k?2500:1500));try{const pp=await fromApi(15000);if(pp.ok.some(x=>x.t===sent)){st="yes";Q=pp.ok.reverse();$("s").value="";$("a").value="";tag="";shown=6;filters();render();showReviews()}else if(k>=4)st="no"}catch(er){st="err"}}
   if(st==="yes"){m.textContent="Готово! Ваша цитата уже на сайте.";e.target.reset();$("who").value=n;setTimeout(()=>{$("add").open=false;m.textContent="";$("list").scrollIntoView({behavior:"smooth",block:"start"})},1800)}
