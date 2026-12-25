@@ -320,7 +320,7 @@ if(GC){const g=document.createElement("script");g.async=true;g.src="//gc.zgo.at/
  fetch("https://"+GC+".goatcounter.com/counter/TOTAL.json").then(r=>r.json()).then(j=>{if(j&&j.count){const el=document.createElement("p");el.className="note";el.style.textAlign="center";el.textContent="Нас уже читают: "+j.count;document.querySelector("footer").before(el)}}).catch(()=>{})}
 </script>
 <script>
-(function(){var N=31,L=[];for(var i=N;i>=1;i--)L.push(("0"+i).slice(-2));var r=document.getElementById("okr"),b=document.getElementById("okb"),im=document.getElementById("oki"),d=document.getElementById("okd"),k=0;
+(function(){var N=51,L=[];for(var i=N;i>=1;i--)L.push(("0"+i).slice(-2));var r=document.getElementById("okr"),b=document.getElementById("okb"),im=document.getElementById("oki"),d=document.getElementById("okd"),k=0;
 L.forEach(function(n,j){var t=document.createElement("button");t.type="button";t.setAttribute("aria-label","Открытка "+(j+1));t.innerHTML='<img loading="lazy" src="/otkrytki/mini/slova-'+n+'.jpg" alt="">';t.onclick=function(){show(j)};r.appendChild(t)});
 function u(j){return "/otkrytki/slova-"+L[j]+".jpg"}
 function show(j){k=(j+L.length)%L.length;im.src=u(k);d.href=u(k);d.setAttribute("download","Drevo-myslei-"+L[k]+".jpg");b.classList.add("on")}
